@@ -88,6 +88,35 @@ Brief explanation.
 - Relevant docs, PRs, issues, or files
 ```
 
+## D-0014 — Use uv-Managed Python for the Backend
+
+Date: 2026-07-09  
+Status: Accepted  
+Area: Backend
+
+### Decision
+
+Use `uv` to manage the backend Python version and virtual environment.
+
+### Context
+
+The local system Python may not match the backend's intended runtime, and system Python can make setup and troubleshooting inconsistent across machines.
+
+### Rationale
+
+`uv` gives the backend a reproducible local Python environment while keeping setup lightweight.
+
+### Consequences
+
+- Backend commands should run through `uv run` once the backend is scaffolded.
+- `backend/pyproject.toml` should declare the supported Python version range.
+- The backend should not rely on system Python for normal local development, tests, or run commands.
+
+### Related
+
+- `backend/ARCHITECTURE.md`
+- `backend/README.md`
+
 ## D-0013 — Organize Canonical Docs by Product, Project, and Engineering
 
 Date: 2026-07-09  

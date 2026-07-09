@@ -56,6 +56,38 @@ Likely later endpoints:
 
 For the first useful demo, `POST /analyses` can return the complete analysis directly. Persistence can be added after the core vertical slice works.
 
+## Local Development
+
+Install dependencies and create the uv-managed environment:
+
+```bash
+just sync
+```
+
+Run the API:
+
+```bash
+just dev
+```
+
+Run tests:
+
+```bash
+just test
+```
+
+Run backend checks:
+
+```bash
+just check
+```
+
+Health endpoint:
+
+```bash
+just health
+```
+
 ## Initial Result Shape
 
 The model result should validate into a structured schema similar to:
@@ -127,7 +159,7 @@ Planned tools:
 
 - FastAPI
 - Pydantic
-- `uv` for Python and virtual environment management
+- `uv` for Python version and virtual environment management
 - `pytest` once backend behavior exists
 
-Exact scripts and commands will be added when the backend scaffold is created.
+The backend should not rely on system Python for normal local development. Backend commands run through `uv` via the local `justfile`.

@@ -35,6 +35,16 @@ Additional modules MAY be added when needed, such as:
 
 Broad layers SHOULD NOT be added before the vertical slice needs them.
 
+## Python Runtime
+
+The backend MUST use `uv` to manage Python and the backend virtual environment.
+
+The backend MUST NOT rely on system Python for normal local development, test, or run commands.
+
+The backend SHOULD declare its supported Python version range in `backend/pyproject.toml`.
+
+Local backend commands SHOULD be run through `uv run` once the backend scaffold exists.
+
 ## API Shape
 
 The initial API MUST include:

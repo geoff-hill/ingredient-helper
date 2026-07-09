@@ -44,6 +44,34 @@ The first useful UI should include:
   - Warnings or uncertainties
 - Compact model metadata display
 
+## Local Development
+
+Install dependencies:
+
+```bash
+just install
+```
+
+Run the dev server:
+
+```bash
+just dev
+```
+
+Run the production build check:
+
+```bash
+just build
+```
+
+Run frontend checks:
+
+```bash
+just check
+```
+
+The frontend runs at `http://127.0.0.1:5173` and calls `http://127.0.0.1:8000` by default. Override the backend URL with `VITE_API_BASE_URL` when needed.
+
 ## Frontend Boundary
 
 The frontend should not call model providers directly. All AI calls, provider credentials, schema validation, cost estimates, and persistence decisions belong behind the backend API.
@@ -65,5 +93,3 @@ Planned tools:
 - Tailwind CSS
 - PWA support once the core flow exists
 - `pnpm` for package management
-
-Exact scripts will be added when the frontend scaffold is created.

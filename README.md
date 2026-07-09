@@ -127,6 +127,58 @@ The preferred early workflow is host tools managed by `mise`:
 
 Docker Compose may be added for runtime and test isolation once the app has a concrete frontend and API process. Devcontainers are not the first step because this project may be developed from Git worktrees whose `.git` files point to metadata outside the mounted container path.
 
+## Local Development
+
+This repository uses `just` for common local workflows.
+
+Install dependencies:
+
+```bash
+just install
+```
+
+Start both dev servers in the background:
+
+```bash
+just start
+```
+
+Stop background dev servers:
+
+```bash
+just stop
+```
+
+Run the standard checks:
+
+```bash
+just check
+```
+
+Run the backend:
+
+```bash
+just backend-dev
+```
+
+Run the frontend in another terminal:
+
+```bash
+just frontend-dev
+```
+
+The frontend runs at `http://127.0.0.1:5173` and calls the backend at `http://127.0.0.1:8000` by default.
+
+Useful checks:
+
+```bash
+just test
+```
+
+```bash
+just build
+```
+
 ## Future Cloud Direction
 
 A likely AWS serverless deployment later:

@@ -1,0 +1,29 @@
+set shell := ["bash", "-eu", "-o", "pipefail", "-c"]
+
+default:
+    @just --list
+
+# Install/sync backend dependencies into the uv-managed environment.
+sync:
+    uv sync
+
+# Run the FastAPI app in the foreground.
+dev:
+    uv run uvicorn ingredient_helper.main:app --reload --host 127.0.0.1 --port 8000
+
+# Run backend tests.
+test:
+    uv run pytest
+
+# Run lightweight backend static checks.
+lint:
+    uv run python -m compileall -q src tests
+
+# Run backend checks.
+check:
+    just test
+    just lint
+
+# Print the local health endpoint response. Requires the server to be running.
+health:
+    curl --silent --show-error http://127.0.0.1:8000/health

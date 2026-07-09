@@ -1,0 +1,29 @@
+set shell := ["bash", "-eu", "-o", "pipefail", "-c"]
+
+default:
+    @just --list
+
+# Install frontend dependencies from the workspace root.
+install:
+    cd .. && pnpm install
+
+# Run the Vite dev server in the foreground.
+dev:
+    cd .. && pnpm --filter ingredient-helper-frontend dev --host 127.0.0.1 --port 5173
+
+# Run frontend type checking.
+typecheck:
+    cd .. && pnpm --filter ingredient-helper-frontend typecheck
+
+# Run lightweight frontend static checks.
+lint:
+    just typecheck
+
+# Build the frontend.
+build:
+    cd .. && pnpm --filter ingredient-helper-frontend build
+
+# Run frontend checks.
+check:
+    just lint
+    just build
