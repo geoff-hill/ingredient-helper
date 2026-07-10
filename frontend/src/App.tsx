@@ -1,14 +1,23 @@
-import { useEffect, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 
-import { fetchHealth, type HealthResponse } from "./api";
+import { createAnalysis, fetchHealth, type AnalysisResponse, type HealthResponse } from "./api";
 
-type LoadState =
+type HealthState =
   | { status: "loading" }
   | { status: "ready"; health: HealthResponse }
   | { status: "error"; message: string };
 
+type AnalysisState =
+  | { status: "idle" }
+  | { status: "submitting" }
+  | { status: "success"; analysis: AnalysisResponse }
+  | { status: "error"; message: string };
+
 export function App() {
-  const [loadState, setLoadState] = useState<LoadState>({ status: "loading" });
+  const [healthState, setHealthState] = useState<HealthState>({ status: "loading" });
+  const [analysisState, setAnalysisState] = useState<AnalysisState>({ status: "idle" });
+  const [selectedImage, setSelectedImage] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
   useEffect(() => {
     let isCurrent = true;
@@ -16,12 +25,12 @@ export function App() {
     fetchHealth()
       .then((health) => {
         if (isCurrent) {
-          setLoadState({ status: "ready", health });
+          setHealthState({ status: "ready", health });
         }
       })
       .catch((error: unknown) => {
         if (isCurrent) {
-          setLoadState({
+          setHealthState({
             status: "error",
             message: error instanceof Error ? error.message : "Unable to reach the API",
           });
@@ -33,68 +42,212 @@ export function App() {
     };
   }, []);
 
-  return (
-    <main className="min-h-screen bg-slate-50 text-slate-950">
-      <section className="mx-auto flex min-h-screen w-full max-w-md flex-col px-5 py-8">
-        <div className="flex flex-1 flex-col justify-center gap-8">
-          <header className="space-y-3">
-            <p className="text-sm font-semibold uppercase tracking-wide text-emerald-700">
-              Ingredient Helper
-            </p>
-            <h1 className="text-4xl font-bold leading-tight">
-              Identify unfamiliar ingredients from a photo.
-            </h1>
-            <p className="text-base leading-7 text-slate-700">
-              Day 1 proves the frontend can talk to the FastAPI backend. Photo analysis comes next.
-            </p>
-          </header>
+  useEffect(() => {
+    if (!selectedImage) {
+      setPreviewUrl(null);
+      return;
+    }
 
-          <ApiStatus loadState={loadState} />
-        </div>
+    const objectUrl = URL.createObjectURL(selectedImage);
+    setPreviewUrl(objectUrl);
+
+    return () => {
+      URL.revokeObjectURL(objectUrl);
+    };
+  }, [selectedImage]);
+
+  async function submitAnalysis(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (!selectedImage) {
+      setAnalysisState({ status: "error", message: "Choose an image before starting analysis." });
+      return;
+    }
+
+    setAnalysisState({ status: "submitting" });
+
+    try {
+      const analysis = await createAnalysis(selectedImage);
+      setAnalysisState({ status: "success", analysis });
+    } catch (error: unknown) {
+      setAnalysisState({
+        status: "error",
+        message: error instanceof Error ? error.message : "Analysis failed.",
+      });
+    }
+  }
+
+  return (
+    <main className="min-h-screen bg-stone-50 text-slate-950">
+      <section className="mx-auto flex min-h-screen w-full max-w-md flex-col gap-5 px-4 py-5">
+        <header className="flex items-start justify-between gap-4">
+          <div>
+            <p className="text-sm font-semibold uppercase text-teal-700">Ingredient Helper</p>
+            <h1 className="mt-2 text-3xl font-bold leading-tight">Photo analysis</h1>
+          </div>
+          <ApiStatus healthState={healthState} />
+        </header>
+
+        <form className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm" onSubmit={submitAnalysis}>
+          <label className="block">
+            <span className="text-sm font-semibold text-slate-800">Ingredient image</span>
+            <input
+              className="mt-3 block w-full text-sm text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-teal-700 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-white"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              capture="environment"
+              onChange={(event) => {
+                setSelectedImage(event.target.files?.[0] ?? null);
+                setAnalysisState({ status: "idle" });
+              }}
+            />
+          </label>
+
+          {previewUrl ? (
+            <img
+              className="mt-4 aspect-[4/3] w-full rounded-md border border-slate-200 object-cover"
+              src={previewUrl}
+              alt="Selected ingredient"
+            />
+          ) : (
+            <div className="mt-4 flex aspect-[4/3] items-center justify-center rounded-md border border-dashed border-slate-300 bg-slate-50 text-sm text-slate-500">
+              No image selected
+            </div>
+          )}
+
+          <button
+            className="mt-4 w-full rounded-md bg-slate-950 px-4 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-slate-400"
+            type="submit"
+            disabled={!selectedImage || analysisState.status === "submitting"}
+          >
+            {analysisState.status === "submitting" ? "Analysing..." : "Analyse image"}
+          </button>
+        </form>
+
+        <AnalysisPanel analysisState={analysisState} />
       </section>
     </main>
   );
 }
 
-function ApiStatus({ loadState }: { loadState: LoadState }) {
-  if (loadState.status === "loading") {
+function ApiStatus({ healthState }: { healthState: HealthState }) {
+  if (healthState.status === "ready") {
     return (
-      <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-        <p className="text-sm font-medium text-slate-500">Checking API status...</p>
+      <div className="rounded-md border border-teal-200 bg-white px-3 py-2 text-right shadow-sm">
+        <p className="text-xs font-semibold text-teal-800">API</p>
+        <p className="text-xs text-slate-600">{healthState.health.status}</p>
       </div>
     );
   }
 
-  if (loadState.status === "error") {
+  if (healthState.status === "error") {
     return (
-      <div className="rounded-lg border border-rose-200 bg-rose-50 p-4">
-        <p className="text-sm font-semibold text-rose-800">Backend unavailable</p>
-        <p className="mt-2 text-sm text-rose-700">{loadState.message}</p>
+      <div className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-right">
+        <p className="text-xs font-semibold text-rose-800">API</p>
+        <p className="max-w-24 truncate text-xs text-rose-700" title={healthState.message}>
+          error
+        </p>
       </div>
     );
   }
 
   return (
-    <div className="rounded-lg border border-emerald-200 bg-white p-4 shadow-sm">
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <p className="text-sm font-semibold text-emerald-800">Backend connected</p>
-          <p className="mt-1 text-sm text-slate-600">{loadState.health.service}</p>
-        </div>
-        <span className="rounded-full bg-emerald-100 px-3 py-1 text-sm font-semibold text-emerald-800">
-          {loadState.health.status}
-        </span>
+    <div className="rounded-md border border-slate-200 bg-white px-3 py-2 text-right shadow-sm">
+      <p className="text-xs font-semibold text-slate-600">API</p>
+      <p className="text-xs text-slate-500">...</p>
+    </div>
+  );
+}
+
+function AnalysisPanel({ analysisState }: { analysisState: AnalysisState }) {
+  if (analysisState.status === "idle") {
+    return null;
+  }
+
+  if (analysisState.status === "submitting") {
+    return (
+      <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+        <p className="text-sm font-semibold text-slate-800">Analysing image...</p>
+      </section>
+    );
+  }
+
+  if (analysisState.status === "error") {
+    return (
+      <section className="rounded-lg border border-rose-200 bg-rose-50 p-4">
+        <p className="text-sm font-semibold text-rose-800">Analysis failed</p>
+        <p className="mt-2 text-sm leading-6 text-rose-700">{analysisState.message}</p>
+      </section>
+    );
+  }
+
+  const { analysis } = analysisState;
+  const { result } = analysis;
+
+  return (
+    <section className="space-y-4 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+      <div>
+        <p className="text-sm font-semibold uppercase text-teal-700">{result.ingredient.category}</p>
+        <h2 className="mt-1 text-2xl font-bold leading-tight">{result.ingredient.english_name}</h2>
+        <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
+          <MetadataTerm label="Native name" value={result.ingredient.native_name ?? "Unknown"} />
+          <MetadataTerm label="Romanisation" value={result.ingredient.pinyin ?? "Unknown"} />
+          <MetadataTerm label="Cuisine" value={result.ingredient.region_or_cuisine ?? "Unknown"} />
+          <MetadataTerm label="Schema" value={analysis.schema_valid ? "valid" : "invalid"} />
+        </dl>
       </div>
-      <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
-        <div>
-          <dt className="text-slate-500">Environment</dt>
-          <dd className="mt-1 font-medium text-slate-900">{loadState.health.environment}</dd>
-        </div>
-        <div>
-          <dt className="text-slate-500">API</dt>
-          <dd className="mt-1 font-medium text-slate-900">/health</dd>
-        </div>
+
+      <ResultSection title="Explanation" items={[result.explanation]} />
+      <ResultSection title="Common uses" items={result.common_uses} />
+      <ResultSection title="Recipe ideas" items={result.recipe_ideas} />
+      <ResultSection title="Beginner start" items={[result.beginner_recommendation]} />
+      <ResultSection title="Warnings" items={result.warnings_or_uncertainties} tone="warning" />
+
+      <dl className="grid grid-cols-2 gap-3 border-t border-slate-200 pt-4 text-sm">
+        <MetadataTerm label="Model" value={analysis.model_profile} />
+        <MetadataTerm label="Latency" value={`${analysis.latency_ms} ms`} />
+        <MetadataTerm label="Cost" value={`$${analysis.estimated_cost_usd.toFixed(4)}`} />
+        <MetadataTerm label="Cache" value={analysis.cache} />
       </dl>
+    </section>
+  );
+}
+
+function ResultSection({
+  title,
+  items,
+  tone = "default",
+}: {
+  title: string;
+  items: string[];
+  tone?: "default" | "warning";
+}) {
+  return (
+    <div>
+      <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
+      <ul className="mt-2 space-y-2">
+        {items.map((item) => (
+          <li
+            className={
+              tone === "warning"
+                ? "rounded-md bg-amber-50 px-3 py-2 text-sm leading-6 text-amber-900"
+                : "text-sm leading-6 text-slate-700"
+            }
+            key={item}
+          >
+            {item}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function MetadataTerm({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <dt className="text-xs font-semibold uppercase text-slate-500">{label}</dt>
+      <dd className="mt-1 break-words text-sm font-medium text-slate-900">{value}</dd>
     </div>
   );
 }
