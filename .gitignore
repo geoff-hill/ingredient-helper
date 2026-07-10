@@ -19,3 +19,6 @@ dist/
 
 # Local process/log state
 .run/
+
+# Obsidian vault
+docs/.obsidian/
