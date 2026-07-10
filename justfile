@@ -81,6 +81,22 @@ check:
     just lint
     just build
 
+# Show a PR-style summary of changes from the merge base with main.
+pr-summary base="main":
+    @git rev-parse --verify --quiet {{base}}^{commit} >/dev/null
+    git diff --stat {{base}}...HEAD
+    @echo
+    git diff --name-status {{base}}...HEAD
+
+# Open Meld for a PR-style directory diff from the merge base with main.
+pr-difftool base="main":
+    @command -v meld >/dev/null || { echo "meld is not installed or not on PATH."; echo "Fedora: sudo dnf install meld"; exit 1; }
+    @git rev-parse --verify --quiet {{base}}^{commit} >/dev/null
+    @branch="$(git branch --show-current)"; \
+        GIT_DIFFTOOL_LEFT_LABEL="{{base}}" \
+        GIT_DIFFTOOL_RIGHT_LABEL="${branch:-HEAD}" \
+        git difftool --dir-diff --no-prompt {{base}}...HEAD
+
 # Run backend API in the foreground.
 backend-dev:
     cd backend && just dev
