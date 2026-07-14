@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useState } from "react";
+import { type ChangeEvent, type FormEvent, useEffect, useRef, useState } from "react";
 
 import { createAnalysis, fetchHealth, type AnalysisResponse, type HealthResponse } from "./api";
 
@@ -18,6 +18,8 @@ export function App() {
   const [analysisState, setAnalysisState] = useState<AnalysisState>({ status: "idle" });
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const galleryInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     let isCurrent = true;
@@ -77,6 +79,17 @@ export function App() {
     }
   }
 
+  function selectImage(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0] ?? null;
+    if (!file) {
+      return;
+    }
+
+    setSelectedImage(file);
+    setAnalysisState({ status: "idle" });
+    event.target.value = "";
+  }
+
   return (
     <main className="min-h-screen bg-stone-50 text-slate-950">
       <section className="mx-auto flex min-h-screen w-full max-w-md flex-col gap-5 px-4 py-5">
@@ -89,26 +102,52 @@ export function App() {
         </header>
 
         <form className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm" onSubmit={submitAnalysis}>
-          <label className="block">
-            <span className="text-sm font-semibold text-slate-800">Ingredient image</span>
+          <div>
+            <p className="text-sm font-semibold text-slate-800">Ingredient image</p>
+            <div className="mt-3 grid grid-cols-2 gap-3">
+              <button
+                className="rounded-md bg-teal-700 px-3 py-3 text-sm font-semibold text-white shadow-sm active:bg-teal-800"
+                type="button"
+                onClick={() => cameraInputRef.current?.click()}
+              >
+                Take photo
+              </button>
+              <button
+                className="rounded-md border border-slate-300 bg-white px-3 py-3 text-sm font-semibold text-slate-900 shadow-sm active:bg-slate-50"
+                type="button"
+                onClick={() => galleryInputRef.current?.click()}
+              >
+                Choose image
+              </button>
+            </div>
             <input
-              className="mt-3 block w-full text-sm text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-teal-700 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-white"
+              ref={cameraInputRef}
+              className="hidden"
               type="file"
               accept="image/jpeg,image/png,image/webp"
               capture="environment"
-              onChange={(event) => {
-                setSelectedImage(event.target.files?.[0] ?? null);
-                setAnalysisState({ status: "idle" });
-              }}
+              aria-label="Take ingredient photo"
+              onChange={selectImage}
             />
-          </label>
+            <input
+              ref={galleryInputRef}
+              className="hidden"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              aria-label="Choose ingredient image"
+              onChange={selectImage}
+            />
+          </div>
 
           {previewUrl ? (
-            <img
-              className="mt-4 aspect-[4/3] w-full rounded-md border border-slate-200 object-cover"
-              src={previewUrl}
-              alt="Selected ingredient"
-            />
+            <figure className="mt-4">
+              <img
+                className="aspect-[4/3] w-full rounded-md border border-slate-200 object-cover"
+                src={previewUrl}
+                alt="Selected ingredient"
+              />
+              <figcaption className="mt-2 truncate text-xs text-slate-500">{selectedImage?.name}</figcaption>
+            </figure>
           ) : (
             <div className="mt-4 flex aspect-[4/3] items-center justify-center rounded-md border border-dashed border-slate-300 bg-slate-50 text-sm text-slate-500">
               No image selected
