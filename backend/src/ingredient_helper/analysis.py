@@ -21,7 +21,13 @@ class ModelProviderError(AnalysisServiceError):
 class ModelAnalysis:
     result: AnalysisResult
     model_profile: str
+    provider_model: str
+    provider_response_id: str | None
+    prompt_tokens: int | None
+    completion_tokens: int | None
+    total_tokens: int | None
     estimated_cost_usd: float
+    retry_count: int = 0
 
 
 async def analyze_ingredient_image(image_bytes: bytes, content_type: str) -> ModelAnalysis:
@@ -40,5 +46,11 @@ async def analyze_ingredient_image(image_bytes: bytes, content_type: str) -> Mod
     return ModelAnalysis(
         result=provider_result.result,
         model_profile=profile.name,
+        provider_model=profile.provider_model,
+        provider_response_id=provider_result.provider_response_id,
+        prompt_tokens=provider_result.prompt_tokens,
+        completion_tokens=provider_result.completion_tokens,
+        total_tokens=provider_result.total_tokens,
         estimated_cost_usd=provider_result.estimated_cost_usd,
+        retry_count=0,
     )

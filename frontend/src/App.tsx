@@ -205,8 +205,14 @@ function AnalysisPanel({ analysisState }: { analysisState: AnalysisState }) {
 
       <dl className="grid grid-cols-2 gap-3 border-t border-slate-200 pt-4 text-sm">
         <MetadataTerm label="Model" value={analysis.model_profile} />
+        <MetadataTerm label="Provider" value={analysis.provider_model} />
+        <MetadataTerm label="Response ID" value={analysis.provider_response_id ?? "Unavailable"} />
         <MetadataTerm label="Latency" value={`${analysis.latency_ms} ms`} />
         <MetadataTerm label="Cost" value={`$${analysis.estimated_cost_usd.toFixed(4)}`} />
+        <MetadataTerm label="Prompt tokens" value={formatCount(analysis.prompt_tokens)} />
+        <MetadataTerm label="Output tokens" value={formatCount(analysis.completion_tokens)} />
+        <MetadataTerm label="Total tokens" value={formatCount(analysis.total_tokens)} />
+        <MetadataTerm label="Retries" value={analysis.retry_count.toString()} />
         <MetadataTerm label="Cache" value={analysis.cache} />
       </dl>
     </section>
@@ -250,4 +256,8 @@ function MetadataTerm({ label, value }: { label: string; value: string }) {
       <dd className="mt-1 break-words text-sm font-medium text-slate-900">{value}</dd>
     </div>
   );
+}
+
+function formatCount(value: number | null) {
+  return value === null ? "Unavailable" : value.toLocaleString();
 }

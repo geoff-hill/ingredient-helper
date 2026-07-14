@@ -62,12 +62,14 @@ async def test_openrouter_client_sends_image_and_parses_structured_output(
 
         def json(self) -> dict[str, Any]:
             return {
+                "id": "openrouter-response-123",
                 "choices": [
                     {"message": {"content": json.dumps(_valid_result())}},
                 ],
                 "usage": {
                     "prompt_tokens": 1000,
                     "completion_tokens": 500,
+                    "total_tokens": 1500,
                 },
             }
 
@@ -105,6 +107,10 @@ async def test_openrouter_client_sends_image_and_parses_structured_output(
     )
 
     assert result.result.ingredient.english_name == "Lotus root"
+    assert result.provider_response_id == "openrouter-response-123"
+    assert result.prompt_tokens == 1000
+    assert result.completion_tokens == 500
+    assert result.total_tokens == 1500
     assert result.estimated_cost_usd == 0.00045
     assert captured_request["timeout"] == 5.0
     assert captured_request["url"] == "https://openrouter.example/api/v1/chat/completions"

@@ -88,6 +88,37 @@ Brief explanation.
 - Relevant docs, PRs, issues, or files
 ```
 
+## D-0015 — Use Metadata-Only Local Evaluation Logs
+
+Date: 2026-07-14  
+Status: Accepted  
+Area: AI
+
+### Decision
+
+Record analysis metadata and compact result summaries in a local JSONL evaluation log during development.
+
+### Context
+
+Day 3 needs evaluation foundations that make latency, cost, token usage, model profile behaviour, and result shape easy to inspect without adding account features or durable product history.
+
+### Rationale
+
+A metadata-only JSONL log supports portfolio evaluation and later model comparison while avoiding image persistence, user history, database setup, and privacy scope expansion.
+
+### Consequences
+
+- Local runs can append analysis metadata to `backend/.run/evaluations.jsonl`.
+- Uploaded images and provider secrets are not stored in the evaluation log.
+- The log can be disabled with configuration.
+- A future production deployment still needs explicit retention, privacy, and storage decisions before adding durable persistence.
+
+### Related
+
+- `backend/src/ingredient_helper/evaluation_log.py`
+- `backend/README.md`
+- `docs/project/PLAN.md`
+
 ## D-0014 — Use uv-Managed Python for the Backend
 
 Date: 2026-07-09  

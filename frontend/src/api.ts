@@ -24,8 +24,14 @@ export type AnalysisResult = {
 export type AnalysisResponse = {
   analysis_id: string;
   model_profile: string;
+  provider_model: string;
+  provider_response_id: string | null;
   latency_ms: number;
   estimated_cost_usd: number;
+  prompt_tokens: number | null;
+  completion_tokens: number | null;
+  total_tokens: number | null;
+  retry_count: number;
   schema_valid: boolean;
   cache: string;
   result: AnalysisResult;

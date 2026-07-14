@@ -77,6 +77,21 @@ INGREDIENT_HELPER_OPENROUTER_API_KEY=...
 INGREDIENT_HELPER_OPENROUTER_MODEL=openai/gpt-4o-mini
 ```
 
+Useful local observability settings:
+
+```bash
+INGREDIENT_HELPER_LOG_LEVEL=INFO
+INGREDIENT_HELPER_EVALUATION_LOG_ENABLED=true
+INGREDIENT_HELPER_EVALUATION_LOG_PATH=.run/evaluations.jsonl
+```
+
+`INGREDIENT_HELPER_LOG_LEVEL` is a standard threshold such as `DEBUG`, `INFO`,
+`WARNING`, or `ERROR`. Setting it to `ERROR` emits only error and critical logs.
+
+The evaluation log is a local metadata-only JSONL file. It records analysis IDs,
+model metadata, latency, cost, token counts, schema status, cache status, and a
+compact result summary. It does not store uploaded images or provider secrets.
+
 Run tests:
 
 ```bash

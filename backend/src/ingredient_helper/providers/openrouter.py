@@ -25,6 +25,10 @@ class OpenRouterError(Exception):
 @dataclass(frozen=True)
 class OpenRouterAnalysis:
     result: AnalysisResult
+    provider_response_id: str | None
+    prompt_tokens: int | None
+    completion_tokens: int | None
+    total_tokens: int | None
     estimated_cost_usd: float
 
 
@@ -101,9 +105,14 @@ class OpenRouterClient:
             )
             raise OpenRouterError("OpenRouter returned invalid structured output.") from error
 
+        usage = _parse_usage(body.get("usage", {}))
         return OpenRouterAnalysis(
             result=result,
-            estimated_cost_usd=self._estimate_cost(body.get("usage", {})),
+            provider_response_id=_optional_string(body.get("id")),
+            prompt_tokens=usage.prompt_tokens,
+            completion_tokens=usage.completion_tokens,
+            total_tokens=usage.total_tokens,
+            estimated_cost_usd=self._estimate_cost(usage),
         )
 
     def _build_payload(self, *, image_bytes: bytes, content_type: str) -> dict[str, Any]:
@@ -153,9 +162,9 @@ class OpenRouterClient:
             "max_tokens": 1200,
         }
 
-    def _estimate_cost(self, usage: dict[str, Any]) -> float:
-        prompt_tokens = _number_from_usage(usage, "prompt_tokens")
-        completion_tokens = _number_from_usage(usage, "completion_tokens")
+    def _estimate_cost(self, usage: "TokenUsage") -> float:
+        prompt_tokens = usage.prompt_tokens or 0
+        completion_tokens = usage.completion_tokens or 0
         input_cost = prompt_tokens * self._profile.input_cost_per_million_tokens_usd / 1_000_000
         output_cost = completion_tokens * self._profile.output_cost_per_million_tokens_usd / 1_000_000
         return round(input_cost + output_cost, 8)
@@ -177,13 +186,39 @@ def _extract_message_content(body: dict[str, Any]) -> str:
     raise TypeError("Unsupported OpenRouter message content.")
 
 
-def _number_from_usage(usage: dict[str, Any], key: str) -> int:
-    value = usage.get(key, 0)
+@dataclass(frozen=True)
+class TokenUsage:
+    prompt_tokens: int | None
+    completion_tokens: int | None
+    total_tokens: int | None
+
+
+def _parse_usage(usage: dict[str, Any]) -> TokenUsage:
+    prompt_tokens = _number_from_usage(usage, "prompt_tokens")
+    completion_tokens = _number_from_usage(usage, "completion_tokens")
+    total_tokens = _number_from_usage(usage, "total_tokens")
+    if total_tokens is None and prompt_tokens is not None and completion_tokens is not None:
+        total_tokens = prompt_tokens + completion_tokens
+    return TokenUsage(
+        prompt_tokens=prompt_tokens,
+        completion_tokens=completion_tokens,
+        total_tokens=total_tokens,
+    )
+
+
+def _number_from_usage(usage: dict[str, Any], key: str) -> int | None:
+    value = usage.get(key)
     if isinstance(value, int):
         return value
     if isinstance(value, float):
         return round(value)
-    return 0
+    return None
+
+
+def _optional_string(value: Any) -> str | None:
+    if isinstance(value, str) and value:
+        return value
+    return None
 
 
 def _redact_headers(headers: dict[str, str]) -> dict[str, str]:
