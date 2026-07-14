@@ -4,9 +4,13 @@ from uuid import uuid4
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
-from ingredient_helper.schemas import AnalysisResponse, AnalysisResult, HealthResponse, Ingredient
+from ingredient_helper.analysis import (
+    ModelConfigurationError,
+    ModelProviderError,
+    analyze_ingredient_image,
+)
+from ingredient_helper.schemas import AnalysisResponse, HealthResponse
 from ingredient_helper.settings import settings
-
 
 app = FastAPI(title=settings.app_name)
 
@@ -32,43 +36,27 @@ def health() -> HealthResponse:
 async def create_analysis(image: UploadFile = File(...)) -> AnalysisResponse:
     started_at = perf_counter()
     image_bytes = await _read_validated_image(image)
+    content_type = image.content_type or "application/octet-stream"
 
-    result = AnalysisResult(
-        ingredient=Ingredient(
-            english_name="Image received",
-            native_name=None,
-            pinyin=None,
-            category="pending model analysis",
-            region_or_cuisine=None,
-        ),
-        explanation=(
-            "The backend accepted this image and returned a schema-valid placeholder result. "
-            "Ingredient identification will run after the first model profile is connected."
-        ),
-        common_uses=[
-            "Confirm that the upload reached the backend.",
-            "Confirm that the result view handles structured analysis fields.",
-        ],
-        recipe_ideas=[
-            "Add the first OpenRouter model profile.",
-            "Validate the model output into this response shape.",
-            "Replace this placeholder with the model result.",
-        ],
-        beginner_recommendation="Use a clear, well-lit ingredient photo for the next model-call slice.",
-        warnings_or_uncertainties=[
-            f"No model has inspected this {len(image_bytes)} byte image yet.",
-        ],
-    )
+    try:
+        analysis = await analyze_ingredient_image(
+            image_bytes=image_bytes,
+            content_type=content_type,
+        )
+    except ModelConfigurationError as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error
+    except ModelProviderError as error:
+        raise HTTPException(status_code=502, detail=str(error)) from error
 
     latency_ms = round((perf_counter() - started_at) * 1000)
     return AnalysisResponse(
         analysis_id=str(uuid4()),
-        model_profile="stub-upload-validation",
+        model_profile=analysis.model_profile,
         latency_ms=latency_ms,
-        estimated_cost_usd=0.0,
+        estimated_cost_usd=analysis.estimated_cost_usd,
         schema_valid=True,
         cache="miss",
-        result=result,
+        result=analysis.result,
     )
 
 

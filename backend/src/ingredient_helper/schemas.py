@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class HealthResponse(BaseModel):
@@ -8,14 +8,18 @@ class HealthResponse(BaseModel):
 
 
 class Ingredient(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     english_name: str
-    native_name: str | None = None
-    pinyin: str | None = None
+    native_name: str
+    pinyin: str
     category: str
-    region_or_cuisine: str | None = None
+    region_or_cuisine: str
 
 
 class AnalysisResult(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     ingredient: Ingredient
     explanation: str
     common_uses: list[str] = Field(min_length=1)

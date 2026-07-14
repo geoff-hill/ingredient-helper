@@ -6,10 +6,10 @@ export type HealthResponse = {
 
 export type Ingredient = {
   english_name: string;
-  native_name: string | null;
-  pinyin: string | null;
+  native_name: string;
+  pinyin: string;
   category: string;
-  region_or_cuisine: string | null;
+  region_or_cuisine: string;
 };
 
 export type AnalysisResult = {

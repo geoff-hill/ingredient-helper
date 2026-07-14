@@ -190,9 +190,9 @@ function AnalysisPanel({ analysisState }: { analysisState: AnalysisState }) {
         <p className="text-sm font-semibold uppercase text-teal-700">{result.ingredient.category}</p>
         <h2 className="mt-1 text-2xl font-bold leading-tight">{result.ingredient.english_name}</h2>
         <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
-          <MetadataTerm label="Native name" value={result.ingredient.native_name ?? "Unknown"} />
-          <MetadataTerm label="Romanisation" value={result.ingredient.pinyin ?? "Unknown"} />
-          <MetadataTerm label="Cuisine" value={result.ingredient.region_or_cuisine ?? "Unknown"} />
+          <MetadataTerm label="Native name" value={result.ingredient.native_name || "Unknown"} />
+          <MetadataTerm label="Romanisation" value={result.ingredient.pinyin || "Unknown"} />
+          <MetadataTerm label="Cuisine" value={result.ingredient.region_or_cuisine || "Unknown"} />
           <MetadataTerm label="Schema" value={analysis.schema_valid ? "valid" : "invalid"} />
         </dl>
       </div>

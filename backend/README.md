@@ -70,6 +70,13 @@ Run the API:
 just dev
 ```
 
+Configure the hosted model profile with environment variables or `backend/.env`:
+
+```bash
+INGREDIENT_HELPER_OPENROUTER_API_KEY=...
+INGREDIENT_HELPER_OPENROUTER_MODEL=openai/gpt-4o-mini
+```
+
 Run tests:
 
 ```bash
